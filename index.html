@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Spanish Cards">
+<meta name="theme-color" content="#f5f6f8">
+<title>Spanish Vocabulary Flash Cards</title>
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:#f5f6f8}
+body{
+  margin:0;background:#f5f6f8;color:#111827;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  min-height:100vh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right)
+          env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+main{max-width:760px;margin:auto;padding:14px 12px 28px}
+h1{font-size:30px;line-height:1.08;text-align:center;margin:8px 0 12px}
+.controls,.nav,.status{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.status{justify-content:space-between;color:#6b7280;font-size:14px}
+input,button,select{
+  font:inherit;min-height:48px;border:1px solid #d1d5db;border-radius:12px;
+  background:#fff;padding:10px 12px;touch-action:manipulation
+}
+button{cursor:pointer}
+button.primary{background:#2563eb;color:#fff;border-color:#2563eb}
+button.marked{outline:3px solid #2563eb;outline-offset:1px;font-weight:700}
+#search{flex:1 1 100%;min-width:0;font-size:16px}
+.flex{flex:1 1 145px}
+.card{
+  min-height:430px;background:#fff;border:1px solid #d1d5db;border-radius:18px;
+  padding:22px 14px;text-align:center;display:flex;flex-direction:column;
+  justify-content:center;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.04)
+}
+.direction-note{font-size:14px;color:#6b7280;margin-bottom:10px}
+.prefix{font-size:22px;color:#6b7280}
+.word{font-size:clamp(42px,12vw,60px);font-weight:750;line-height:1.05;overflow-wrap:anywhere}
+.pron{font-size:23px;margin:12px 0 16px}
+.english{display:none;font-size:clamp(30px,8vw,42px);font-weight:700;line-height:1.1;margin:10px 0;overflow-wrap:anywhere}
+.card.flipped .english{display:block}
+.card-actions{width:100%;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.card-actions button,.card-actions select{flex:1 1 150px}
+.rating{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
+.rating button{min-width:0;padding:9px 4px;font-size:14px;line-height:1.15}
+.nav{display:grid;grid-template-columns:1fr 1fr}
+.nav button{width:100%}
+.small{font-size:13px;color:#6b7280;text-align:center;margin:10px 0 0}
+@media(max-width:390px){
+  h1{font-size:27px}
+  .word{font-size:42px}
+  .rating button{font-size:13px}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Spanish Vocabulary Flash Cards</h1>
+
+<div class="controls">
+  <input id="search" placeholder="Search Spanish or English" autocomplete="off">
+</div>
+
+<div class="controls">
+  <select id="direction" class="flex" aria-label="Study direction">
+    <option value="es-en">Spanish → English</option>
+    <option value="en-es">English → Spanish</option>
+  </select>
+  <button id="shuffle" class="flex">Shuffle</button>
+  <button id="reset" class="flex">Reset View</button>
+</div>
+
+<div class="controls">
+  <button id="allMode" class="primary flex">All Words</button>
+  <button id="practiceMode" class="flex">Missed / Almost</button>
+</div>
+
+<div class="status">
+  <span id="count">1 of 247</span>
+  <span id="matches">247 shown</span>
+</div>
+<div class="status">
+  <span id="knownCount">Know It: 0</span>
+  <span id="almostCount">Almost: 0</span>
+  <span id="missedCount">Missed: 0</span>
+</div>
+
+<section id="card" class="card">
+  <div id="directionNote" class="direction-note">Spanish → English</div>
+  <div id="prefix" class="prefix"></div>
+  <div id="word" class="word"></div>
+  <div id="pron" class="pron"></div>
+  <div id="english" class="english"></div>
+
+  <div class="card-actions">
+    <button id="speak" class="primary">🔊 Hear Spanish</button>
+    <select id="speed" aria-label="Pronunciation speed">
+      <option value="0.72">🐢 Slow</option>
+      <option value="0.88" selected>Normal</option>
+      <option value="1.02">🐇 Faster</option>
+    </select>
+    <button id="flip">Reveal answer</button>
+  </div>
+
+  <div class="rating">
+    <button id="missed">❌ Missed It</button>
+    <button id="almost">🟡 Almost</button>
+    <button id="know">✅ Know It</button>
+  </div>
+</section>
+
+<div class="nav">
+  <button id="prev">← Previous</button>
+  <button id="next">Next →</button>
+</div>
+
+<p class="small">Progress saves automatically in Safari on this iPhone.</p>
+</main>
+
+<script>
+(function(){
+"use strict";
+
+var master = [{"prefix": "la", "word": "casa", "english": "house", "pron": "KAH-sah"}, {"prefix": "el", "word": "carro", "english": "car", "pron": "KAH-rroh"}, {"prefix": "la", "word": "familia", "english": "family", "pron": "fah-MEE-lee-ah"}, {"prefix": "el", "word": "trabajo", "english": "work / job", "pron": "trah-BAH-hoh"}, {"prefix": "el", "word": "dinero", "english": "money", "pron": "dee-NEH-roh"}, {"prefix": "la", "word": "comida", "english": "food", "pron": "koh-MEE-dah"}, {"prefix": "el", "word": "agua", "english": "water", "pron": "AH-gwah"}, {"prefix": "la", "word": "ciudad", "english": "city", "pron": "see-oo-DAHD"}, {"prefix": "el", "word": "país", "english": "country", "pron": "pah-EES"}, {"prefix": "la", "word": "calle", "english": "street", "pron": "KAH-yeh"}, {"prefix": "la", "word": "tienda", "english": "store", "pron": "tee-EN-dah"}, {"prefix": "el", "word": "mercado", "english": "market", "pron": "mehr-KAH-doh"}, {"prefix": "el", "word": "amigo", "english": "male friend / friend (male)", "pron": "ah-MEE-goh"}, {"prefix": "la", "word": "amiga", "english": "female friend", "pron": "ah-MEE-gah"}, {"prefix": "el", "word": "tiempo", "english": "time/weather", "pron": "tee-EM-poh"}, {"prefix": "la", "word": "puerta", "english": "door", "pron": "PWER-tah"}, {"prefix": "la", "word": "ventana", "english": "window", "pron": "vehn-TAH-nah"}, {"prefix": "el", "word": "aeropuerto", "english": "airport", "pron": "ah-eh-roh-PWER-toh"}, {"prefix": "el", "word": "hotel", "english": "hotel", "pron": "oh-TEL"}, {"prefix": "la", "word": "habitación", "english": "room / bedroom", "pron": "ah-bee-tah-see-OHN"}, {"prefix": "la", "word": "maleta", "english": "suitcase", "pron": "mah-LEH-tah"}, {"prefix": "el", "word": "pasaporte", "english": "passport", "pron": "pah-sah-POR-teh"}, {"prefix": "el", "word": "boleto", "english": "ticket", "pron": "boh-LEH-toh"}, {"prefix": "la", "word": "llave", "english": "key", "pron": "YAH-veh"}, {"prefix": "el", "word": "taxi", "english": "taxi", "pron": "TAK-see"}, {"prefix": "la", "word": "tarjeta", "english": "card", "pron": "tar-HEH-tah"}, {"prefix": "el", "word": "banco", "english": "bank", "pron": "BAHN-koh"}, {"prefix": "el", "word": "restaurante", "english": "restaurant", "pron": "res-tow-RAHN-teh"}, {"prefix": "el", "word": "baño", "english": "bathroom", "pron": "BAHN-yoh"}, {"prefix": "la", "word": "ayuda", "english": "help", "pron": "ah-YOO-dah"}, {"prefix": "el", "word": "café", "english": "coffee", "pron": "kah-FEH"}, {"prefix": "la", "word": "cuenta", "english": "bill / check / account", "pron": "KWEN-tah"}, {"prefix": "la", "word": "farmacia", "english": "pharmacy", "pron": "far-mah-SYAH"}, {"prefix": "el", "word": "autobús", "english": "bus", "pron": "ow-toh-BOOS"}, {"prefix": "la", "word": "estación", "english": "station / season", "pron": "es-tah-see-OHN"}, {"prefix": "la", "word": "moneda", "english": "coin / currency", "pron": "moh-NEH-dah"}, {"prefix": "el", "word": "precio", "english": "price", "pron": "PREH-see-oh"}, {"prefix": "la", "word": "propina", "english": "tip", "pron": "proh-PEE-nah"}, {"prefix": "la", "word": "moto", "english": "motorcycle", "pron": "MOH-toh"}, {"prefix": "la", "word": "bicicleta", "english": "bicycle", "pron": "bee-see-KLEH-tah"}, {"prefix": "el", "word": "semáforo", "english": "traffic light", "pron": "seh-MAH-foh-roh"}, {"prefix": "la", "word": "esquina", "english": "corner / street corner", "pron": "es-KEE-nah"}, {"prefix": "el", "word": "puente", "english": "bridge", "pron": "PWEN-teh"}, {"prefix": "la", "word": "plaza", "english": "town square", "pron": "PLAH-sah"}, {"prefix": "el", "word": "efectivo", "english": "cash", "pron": "eh-fek-TEE-voh"}, {"prefix": "la", "word": "bolsa", "english": "bag", "pron": "BOL-sah"}, {"prefix": "el", "word": "recibo", "english": "receipt", "pron": "reh-SEE-boh"}, {"prefix": "la", "word": "botella", "english": "bottle", "pron": "boh-TEH-yah"}, {"prefix": "el", "word": "desayuno", "english": "breakfast", "pron": "deh-sah-YOO-noh"}, {"prefix": "la", "word": "cena", "english": "dinner", "pron": "SEH-nah"}, {"prefix": "el", "word": "almuerzo", "english": "lunch", "pron": "ahl-MWER-soh"}, {"prefix": "el", "word": "celular", "english": "cell phone", "pron": "seh-loo-LAR"}, {"prefix": "la", "word": "mochila", "english": "backpack", "pron": "moh-CHEE-lah"}, {"prefix": "el", "word": "parque", "english": "park", "pron": "PAHR-keh"}, {"prefix": "la", "word": "iglesia", "english": "church", "pron": "ee-GLEH-syah"}, {"prefix": "el", "word": "museo", "english": "museum", "pron": "moo-SEH-oh"}, {"prefix": "la", "word": "playa", "english": "beach", "pron": "PLAH-yah"}, {"prefix": "el", "word": "río", "english": "river", "pron": "REE-oh"}, {"prefix": "la", "word": "montaña", "english": "mountain", "pron": "mon-TAHN-yah"}, {"prefix": "la", "word": "entrada", "english": "entrance/admission ticket", "pron": "en-TRAH-dah"}, {"prefix": "el", "word": "mapa", "english": "map", "pron": "MAH-pah"}, {"prefix": "la", "word": "dirección", "english": "address", "pron": "dee-rek-see-OHN"}, {"prefix": "el", "word": "vecino", "english": "neighbor", "pron": "veh-SEE-noh"}, {"prefix": "el", "word": "pueblo", "english": "town", "pron": "PWEH-bloh"}, {"prefix": "la", "word": "oficina", "english": "office", "pron": "oh-fee-SEE-nah"}, {"prefix": "la", "word": "reunión", "english": "meeting", "pron": "reh-oo-nee-OHN"}, {"prefix": "el", "word": "reloj", "english": "clock/watch", "pron": "reh-LOH"}, {"prefix": "la", "word": "hora", "english": "time/hour", "pron": "OH-rah"}, {"prefix": "el", "word": "periódico", "english": "newspaper", "pron": "peh-ree-OH-dee-koh"}, {"prefix": "la", "word": "noticia", "english": "news", "pron": "noh-TEE-syah"}, {"prefix": "la", "word": "mesa", "english": "table", "pron": "MEH-sah"}, {"prefix": "el", "word": "mesero", "english": "waiter", "pron": "meh-SEH-roh"}, {"prefix": "la", "word": "carta", "english": "menu", "pron": "KAR-tah"}, {"prefix": "el", "word": "plato", "english": "dish/plate", "pron": "PLAH-toh"}, {"prefix": "la", "word": "bebida", "english": "drink", "pron": "beh-BEE-dah"}, {"prefix": "el", "word": "jugo", "english": "juice", "pron": "HOO-goh"}, {"prefix": "la", "word": "cerveza", "english": "beer", "pron": "sehr-VEH-sah"}, {"prefix": "el", "word": "azúcar", "english": "sugar", "pron": "ah-SOO-kar"}, {"prefix": "la", "word": "sal", "english": "salt", "pron": "sahl"}, {"prefix": "la", "word": "fruta", "english": "fruit", "pron": "FROO-tah"}, {"prefix": "el", "word": "pan", "english": "bread", "pron": "pahn"}, {"prefix": "la", "word": "leche", "english": "milk", "pron": "LEH-cheh"}, {"prefix": "el", "word": "queso", "english": "cheese", "pron": "KEH-soh"}, {"prefix": "la", "word": "carne", "english": "meat", "pron": "KAR-neh"}, {"prefix": "el", "word": "pollo", "english": "chicken", "pron": "POH-yoh"}, {"prefix": "la", "word": "verdura", "english": "vegetable", "pron": "vehr-DOO-rah"}, {"prefix": "el", "word": "cambio", "english": "change (money)", "pron": "KAHM-bee-oh"}, {"prefix": "la", "word": "factura", "english": "invoice / receipt", "pron": "fak-TOO-rah"}, {"prefix": "el", "word": "hospital", "english": "hospital", "pron": "os-pee-TAHL"}, {"prefix": "la", "word": "clínica", "english": "clinic", "pron": "KLEE-nee-kah"}, {"prefix": "el", "word": "médico", "english": "doctor", "pron": "MEH-dee-koh"}, {"prefix": "la", "word": "enfermera", "english": "nurse", "pron": "en-fer-MEH-rah"}, {"prefix": "el", "word": "paciente", "english": "patient", "pron": "pah-see-EN-teh"}, {"prefix": "la", "word": "medicina", "english": "medicine", "pron": "meh-dee-SEE-nah"}, {"prefix": "el", "word": "dolor", "english": "pain", "pron": "doh-LOR"}, {"prefix": "la", "word": "emergencia", "english": "emergency", "pron": "eh-mer-HEN-see-ah"}, {"prefix": "el", "word": "seguro", "english": "insurance", "pron": "seh-GOO-roh"}, {"prefix": "la", "word": "cita", "english": "appointment", "pron": "SEE-tah"}, {"prefix": "el", "word": "documento", "english": "document", "pron": "doh-koo-MEN-toh"}, {"prefix": "la", "word": "identificación", "english": "identification/ID", "pron": "ee-den-tee-fee-kah-see-OHN"}, {"prefix": "el", "word": "pasillo", "english": "hallway/aisle", "pron": "pah-SEE-yoh"}, {"prefix": "el", "word": "ascensor", "english": "elevator", "pron": "ah-sen-SOR"}, {"prefix": "la", "word": "escalera", "english": "staircase", "pron": "es-kah-LEH-rah"}, {"prefix": "el", "word": "piso", "english": "floor", "pron": "PEE-soh"}, {"prefix": "la", "word": "salida", "english": "exit", "pron": "sah-LEE-dah"}, {"prefix": "el", "word": "asiento", "english": "seat", "pron": "ah-see-EN-toh"}, {"prefix": "el", "word": "apartamento", "english": "apartment", "pron": "ah-par-tah-MEN-toh"}, {"prefix": "el", "word": "edificio", "english": "building", "pron": "eh-dee-FEE-see-oh"}, {"prefix": "la", "word": "cocina", "english": "kitchen", "pron": "koh-SEE-nah"}, {"prefix": "el", "word": "comedor", "english": "dining room", "pron": "koh-meh-DOR"}, {"prefix": "la", "word": "sala", "english": "living room", "pron": "SAH-lah"}, {"prefix": "la", "word": "ducha", "english": "shower", "pron": "DOO-chah"}, {"prefix": "el", "word": "espejo", "english": "mirror", "pron": "es-PEH-hoh"}, {"prefix": "la", "word": "cama", "english": "bed", "pron": "KAH-mah"}, {"prefix": "el", "word": "sofá", "english": "sofa", "pron": "soh-FAH"}, {"prefix": "la", "word": "silla", "english": "chair", "pron": "SEE-yah"}, {"prefix": "el", "word": "techo", "english": "ceiling/roof", "pron": "TEH-choh"}, {"prefix": "la", "word": "pared", "english": "wall", "pron": "pah-REHD"}, {"prefix": "la", "word": "toalla", "english": "towel", "pron": "toh-AH-yah"}, {"prefix": "el", "word": "jabón", "english": "soap", "pron": "hah-BOHN"}, {"prefix": "el", "word": "cajero automático", "english": "ATM", "pron": "kah-HEH-roh ow-toh-MAH-tee-koh"}, {"prefix": "el", "word": "billete", "english": "banknote / bill", "pron": "bee-YEH-teh"}, {"prefix": "el", "word": "teléfono", "english": "telephone", "pron": "teh-LEH-foh-noh"}, {"prefix": "la", "word": "llamada", "english": "phone call", "pron": "yah-MAH-dah"}, {"prefix": "el", "word": "mensaje", "english": "message", "pron": "men-SAH-heh"}, {"prefix": "la", "word": "aplicación", "english": "app/application", "pron": "ah-plee-kah-see-OHN"}, {"prefix": "el", "word": "correo electrónico", "english": "email", "pron": "koh-RREH-oh eh-lek-TROH-nee-koh"}, {"prefix": "la", "word": "contraseña", "english": "password", "pron": "kon-trah-SEHN-yah"}, {"prefix": "el", "word": "internet", "english": "internet", "pron": "een-ter-NET"}, {"prefix": "la", "word": "policía", "english": "police", "pron": "poh-lee-SEE-ah"}, {"prefix": "el", "word": "parqueadero", "english": "parking lot", "pron": "par-keh-ah-DEH-roh"}, {"prefix": "la", "word": "gasolinera", "english": "gas station", "pron": "gah-soh-lee-NEH-rah"}, {"prefix": "el", "word": "barrio", "english": "neighborhood", "pron": "BAH-rree-oh"}, {"prefix": "el", "word": "conductor", "english": "driver", "pron": "kon-dook-TOR"}, {"prefix": "la", "word": "carretera", "english": "highway/road", "pron": "kah-rreh-TEH-rah"}, {"prefix": "el", "word": "tráfico", "english": "traffic", "pron": "TRAH-fee-koh"}, {"prefix": "la", "word": "avenida", "english": "avenue", "pron": "ah-veh-NEE-dah"}, {"prefix": "el", "word": "cruce", "english": "intersection/crossing", "pron": "KROO-seh"}, {"prefix": "la", "word": "rotonda", "english": "roundabout", "pron": "roh-TON-dah"}, {"prefix": "el", "word": "peaje", "english": "toll booth/toll", "pron": "peh-AH-heh"}, {"prefix": "la", "word": "gasolina", "english": "gasoline", "pron": "gah-soh-LEE-nah"}, {"prefix": "el", "word": "tanque", "english": "fuel tank", "pron": "TAHN-keh"}, {"prefix": "la", "word": "llanta", "english": "tire", "pron": "YAHN-tah"}, {"prefix": "el", "word": "equipaje", "english": "luggage", "pron": "eh-kee-PAH-heh"}, {"prefix": "la", "word": "fila", "english": "line / queue", "pron": "FEE-lah"}, {"prefix": "el", "word": "destino", "english": "destination", "pron": "des-tee-NOH"}, {"prefix": "la", "word": "parada", "english": "stop", "pron": "pah-RAH-dah"}, {"prefix": "el", "word": "viaje", "english": "trip", "pron": "vee-AH-heh"}, {"prefix": "la", "word": "ruta", "english": "route", "pron": "ROO-tah"}, {"prefix": "la", "word": "señal", "english": "sign/signal", "pron": "seh-NYAL"}, {"prefix": "el", "word": "supermercado", "english": "supermarket", "pron": "soo-per-mer-kah-DOH"}, {"prefix": "la", "word": "panadería", "english": "bakery", "pron": "pah-nah-deh-REE-ah"}, {"prefix": "el", "word": "cliente", "english": "customer", "pron": "klee-EN-teh"}, {"prefix": "la", "word": "oferta", "english": "sale/special offer", "pron": "oh-FEHR-tah"}, {"prefix": "el", "word": "descuento", "english": "discount", "pron": "des-KWEN-toh"}, {"prefix": "la", "word": "caja", "english": "checkout/cash register", "pron": "KAH-hah"}, {"prefix": "el", "word": "vendedor", "english": "salesperson", "pron": "ven-deh-DOR"}, {"prefix": "la", "word": "compra", "english": "purchase/shopping", "pron": "KOM-prah"}, {"prefix": "el", "word": "regalo", "english": "gift", "pron": "reh-GAH-loh"}, {"prefix": "la", "word": "billetera", "english": "wallet", "pron": "bee-yeh-TEH-rah"}, {"prefix": "el", "word": "bolsillo", "english": "pocket", "pron": "bol-SEE-yoh"}, {"prefix": "el", "word": "paquete", "english": "package", "pron": "pah-KEH-teh"}, {"prefix": "la", "word": "entrega", "english": "delivery", "pron": "en-TREH-gah"}, {"prefix": "el", "word": "correo", "english": "mail/post office", "pron": "koh-RREH-oh"}, {"prefix": "la", "word": "oficina postal", "english": "post office", "pron": "oh-fee-SEE-nah pos-TAHL"}, {"prefix": "el", "word": "horario", "english": "schedule/business hours", "pron": "oh-RAH-ree-oh"}, {"prefix": "el", "word": "sol", "english": "sun", "pron": "sohl"}, {"prefix": "la", "word": "lluvia", "english": "rain", "pron": "YOO-vee-ah"}, {"prefix": "el", "word": "viento", "english": "wind", "pron": "vee-EN-toh"}, {"prefix": "la", "word": "nube", "english": "cloud", "pron": "NOO-beh"}, {"prefix": "el", "word": "cielo", "english": "sky", "pron": "see-EH-loh"}, {"prefix": "la", "word": "temperatura", "english": "temperature", "pron": "tem-peh-rah-TOO-rah"}, {"prefix": "el", "word": "calor", "english": "heat", "pron": "kah-LOR"}, {"prefix": "la", "word": "sombra", "english": "shade", "pron": "SOM-brah"}, {"prefix": "el", "word": "árbol", "english": "tree", "pron": "AR-bol"}, {"prefix": "la", "word": "flor", "english": "flower", "pron": "floor"}, {"prefix": "el", "word": "jardín", "english": "garden", "pron": "har-DEEN"}, {"prefix": "la", "word": "semilla", "english": "seed", "pron": "seh-MEE-yah"}, {"prefix": "el", "word": "día", "english": "day", "pron": "DEE-ah"}, {"prefix": "la", "word": "noche", "english": "night", "pron": "NO-cheh"}, {"prefix": "el", "word": "minuto", "english": "minute", "pron": "mee-NOO-toh"}, {"prefix": "la", "word": "semana", "english": "week", "pron": "seh-MAH-nah"}, {"prefix": "el", "word": "mes", "english": "month", "pron": "mess"}, {"prefix": "el", "word": "clima", "english": "climate/weather", "pron": "KLEE-mah"}, {"prefix": "la", "word": "tormenta", "english": "storm", "pron": "tor-MEN-tah"}, {"prefix": "la", "word": "verdad", "english": "truth / right / true", "pron": "vehr-DAHD"}, {"prefix": "", "word": "esta", "english": "this (feminine)", "pron": "EHS-tah"}, {"prefix": "", "word": "cerrado", "english": "closed", "pron": "seh-RRAH-doh"}, {"prefix": "", "word": "necesito", "english": "I need", "pron": "neh-seh-SEE-toh"}, {"prefix": "", "word": "un", "english": "a / an (masculine)", "pron": "oon"}, {"prefix": "", "word": "dónde", "english": "where", "pron": "DOHN-deh"}, {"prefix": "", "word": "yo", "english": "I", "pron": "yoh"}, {"prefix": "", "word": "te", "english": "you / to you", "pron": "teh"}, {"prefix": "", "word": "prefieres", "english": "you prefer", "pron": "preh-FYEH-rehs"}, {"prefix": "", "word": "prefiero", "english": "I prefer", "pron": "preh-FYEH-roh"}, {"prefix": "el", "word": "perro", "english": "dog", "pron": "PEH-rroh"}, {"prefix": "el", "word": "gato", "english": "cat", "pron": "GAH-toh"}, {"prefix": "los", "word": "frijoles", "english": "beans", "pron": "free-HOH-lehs"}, {"prefix": "la", "word": "sopa", "english": "soup", "pron": "SOH-pah"}, {"prefix": "el", "word": "vaso", "english": "glass / drinking glass", "pron": "VAH-soh"}, {"prefix": "la", "word": "hermana", "english": "sister", "pron": "ehr-MAH-nah"}, {"prefix": "el", "word": "hermano", "english": "brother", "pron": "ehr-MAH-noh"}, {"prefix": "el", "word": "hijo", "english": "son", "pron": "EE-hoh"}, {"prefix": "la", "word": "hija", "english": "daughter", "pron": "EE-hah"}, {"prefix": "la", "word": "tía", "english": "aunt", "pron": "TEE-ah"}, {"prefix": "el", "word": "tío", "english": "uncle", "pron": "TEE-oh"}, {"prefix": "", "word": "soy", "english": "I am", "pron": "soy"}, {"prefix": "el", "word": "padre", "english": "father", "pron": "PAH-dreh"}, {"prefix": "la", "word": "madre", "english": "mother", "pron": "MAH-dreh"}, {"prefix": "el", "word": "papá", "english": "dad", "pron": "pah-PAH"}, {"prefix": "la", "word": "mamá", "english": "mom", "pron": "mah-MAH"}, {"prefix": "los", "word": "padres", "english": "parents", "pron": "PAH-drehs"}, {"prefix": "el", "word": "esposo", "english": "husband", "pron": "ehs-POH-soh"}, {"prefix": "la", "word": "esposa", "english": "wife", "pron": "ehs-POH-sah"}, {"prefix": "el", "word": "marido", "english": "husband", "pron": "mah-REE-doh"}, {"prefix": "el", "word": "abuelo", "english": "grandfather", "pron": "ah-BWEH-loh"}, {"prefix": "la", "word": "abuela", "english": "grandmother", "pron": "ah-BWEH-lah"}, {"prefix": "los", "word": "abuelos", "english": "grandparents", "pron": "ah-BWEH-lohs"}, {"prefix": "el", "word": "nieto", "english": "grandson", "pron": "NYEH-toh"}, {"prefix": "la", "word": "nieta", "english": "granddaughter", "pron": "NYEH-tah"}, {"prefix": "los", "word": "hermanos", "english": "siblings / brothers", "pron": "ehr-MAH-nohs"}, {"prefix": "los", "word": "hijos", "english": "children / sons", "pron": "EE-hohs"}, {"prefix": "el", "word": "sobrino", "english": "nephew", "pron": "soh-BREE-noh"}, {"prefix": "la", "word": "sobrina", "english": "niece", "pron": "soh-BREE-nah"}, {"prefix": "el", "word": "primo", "english": "male cousin", "pron": "PREE-moh"}, {"prefix": "la", "word": "prima", "english": "female cousin", "pron": "PREE-mah"}, {"prefix": "el", "word": "suegro", "english": "father-in-law", "pron": "SWEH-groh"}, {"prefix": "la", "word": "suegra", "english": "mother-in-law", "pron": "SWEH-grah"}, {"prefix": "los", "word": "suegros", "english": "parents-in-law", "pron": "SWEH-grohs"}, {"prefix": "el", "word": "yerno", "english": "son-in-law", "pron": "YEHR-noh"}, {"prefix": "la", "word": "nuera", "english": "daughter-in-law", "pron": "NWEH-rah"}, {"prefix": "el", "word": "cuñado", "english": "brother-in-law", "pron": "koo-NYAH-doh"}, {"prefix": "la", "word": "cuñada", "english": "sister-in-law", "pron": "koo-NYAH-dah"}, {"prefix": "el", "word": "padrastro", "english": "stepfather", "pron": "pah-DRAHS-troh"}, {"prefix": "la", "word": "madrastra", "english": "stepmother", "pron": "mah-DRAHS-trah"}, {"prefix": "el", "word": "hijastro", "english": "stepson", "pron": "ee-HAHS-troh"}, {"prefix": "la", "word": "hijastra", "english": "stepdaughter", "pron": "ee-HAHS-trah"}, {"prefix": "el", "word": "medio hermano", "english": "half-brother", "pron": "MEH-dee-oh ehr-MAH-noh"}, {"prefix": "la", "word": "media hermana", "english": "half-sister", "pron": "MEH-dee-ah ehr-MAH-nah"}, {"prefix": "el", "word": "bisabuelo", "english": "great-grandfather", "pron": "bee-sah-BWEH-loh"}, {"prefix": "la", "word": "bisabuela", "english": "great-grandmother", "pron": "bee-sah-BWEH-lah"}, {"prefix": "el", "word": "bisnieto", "english": "great-grandson", "pron": "bees-NYEH-toh"}, {"prefix": "la", "word": "bisnieta", "english": "great-granddaughter", "pron": "bees-NYEH-tah"}, {"prefix": "el", "word": "padrino", "english": "godfather", "pron": "pah-DREE-noh"}, {"prefix": "la", "word": "madrina", "english": "godmother", "pron": "mah-DREE-nah"}, {"prefix": "el", "word": "ahijado", "english": "godson", "pron": "ah-ee-HAH-doh"}, {"prefix": "la", "word": "ahijada", "english": "goddaughter", "pron": "ah-ee-HAH-dah"}];
+var deck = master.slice();
+var index = 0;
+var mode = "all";
+var progress = {};
+var STORAGE_KEY = "raySpanishFlashcards_v3";
+
+function $(id){ return document.getElementById(id); }
+function keyFor(x){
+  return [x.prefix || "", x.word || ""].join(" ").trim().toLowerCase();
+}
+function spoken(x){
+  return [x.prefix || "", x.word || ""].join(" ").trim();
+}
+
+function loadProgress(){
+  try{
+    var raw = localStorage.getItem(STORAGE_KEY);
+    progress = raw ? JSON.parse(raw) : {};
+  }catch(e){ progress = {}; }
+}
+function saveProgress(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); }catch(e){}
+}
+
+function applyFilter(){
+  var q = $("search").value.trim().toLowerCase();
+  deck = master.filter(function(x){
+    var hay = [x.prefix, x.word, x.english, x.pron].join(" ").toLowerCase();
+    var matches = hay.indexOf(q) !== -1;
+    if(!matches) return false;
+    if(mode === "practice"){
+      var s = progress[keyFor(x)];
+      return s === "missed" || s === "almost";
+    }
+    return true;
+  });
+  if(index >= deck.length) index = 0;
+}
+
+function counts(){
+  var known = 0, almost = 0, missed = 0;
+  master.forEach(function(x){
+    var s = progress[keyFor(x)];
+    if(s === "known") known++;
+    if(s === "almost") almost++;
+    if(s === "missed") missed++;
+  });
+  $("knownCount").textContent = "Know It: " + known;
+  $("almostCount").textContent = "Almost: " + almost;
+  $("missedCount").textContent = "Missed: " + missed;
+}
+
+function render(){
+  applyFilter();
+  counts();
+  $("allMode").classList.toggle("primary", mode === "all");
+  $("practiceMode").classList.toggle("primary", mode === "practice");
+
+  if(!deck.length){
+    $("prefix").textContent = "";
+    $("word").textContent = mode === "practice" ? "No review words" : "No matches";
+    $("pron").textContent = "";
+    $("english").textContent = "";
+    $("count").textContent = "0 of 0";
+    $("matches").textContent = "0 shown";
+    $("card").classList.remove("flipped");
+    return;
+  }
+
+  var x = deck[index];
+  var direction = $("direction").value;
+  var state = progress[keyFor(x)] || "";
+
+  if(direction === "es-en"){
+    $("directionNote").textContent = "Spanish → English";
+    $("prefix").textContent = x.prefix || "";
+    $("word").textContent = x.word;
+    $("pron").textContent = x.pron;
+    $("english").textContent = x.english;
+  }else{
+    $("directionNote").textContent = "English → Spanish";
+    $("prefix").textContent = "";
+    $("word").textContent = x.english;
+    $("pron").textContent = "";
+    $("english").textContent = spoken(x) + " • " + x.pron;
+  }
+
+  $("count").textContent = (index + 1) + " of " + deck.length;
+  $("matches").textContent = deck.length + " shown";
+  $("missed").classList.toggle("marked", state === "missed");
+  $("almost").classList.toggle("marked", state === "almost");
+  $("know").classList.toggle("marked", state === "known");
+  $("card").classList.remove("flipped");
+}
+
+function setState(state){
+  if(!deck.length) return;
+  progress[keyFor(deck[index])] = state;
+  saveProgress();
+  render();
+}
+
+function speak(){
+  if(!deck.length || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  var utter = new SpeechSynthesisUtterance(spoken(deck[index]));
+  utter.lang = "es-CO";
+  utter.rate = parseFloat($("speed").value);
+
+  var voices = window.speechSynthesis.getVoices();
+  var chosen = null;
+  for(var i=0;i<voices.length;i++){
+    var lang = (voices[i].lang || "").toLowerCase();
+    if(lang === "es-co"){ chosen = voices[i]; break; }
+  }
+  if(!chosen){
+    for(var j=0;j<voices.length;j++){
+      var lang2 = (voices[j].lang || "").toLowerCase();
+      if(lang2.indexOf("es") === 0){ chosen = voices[j]; break; }
+    }
+  }
+  if(chosen) utter.voice = chosen;
+  window.speechSynthesis.speak(utter);
+}
+
+$("speak").addEventListener("click", speak);
+$("flip").addEventListener("click", function(){ $("card").classList.toggle("flipped"); });
+$("missed").addEventListener("click", function(){ setState("missed"); });
+$("almost").addEventListener("click", function(){ setState("almost"); });
+$("know").addEventListener("click", function(){ setState("known"); });
+
+$("next").addEventListener("click", function(){
+  if(deck.length){ index = (index + 1) % deck.length; render(); }
+});
+$("prev").addEventListener("click", function(){
+  if(deck.length){ index = (index - 1 + deck.length) % deck.length; render(); }
+});
+$("shuffle").addEventListener("click", function(){
+  applyFilter();
+  for(var i = deck.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+  }
+  index = 0;
+  render();
+});
+$("reset").addEventListener("click", function(){
+  $("search").value = "";
+  $("direction").value = "es-en";
+  mode = "all";
+  index = 0;
+  render();
+});
+$("search").addEventListener("input", function(){ index = 0; render(); });
+$("direction").addEventListener("change", function(){ render(); });
+$("allMode").addEventListener("click", function(){ mode="all"; index=0; render(); });
+$("practiceMode").addEventListener("click", function(){ mode="practice"; index=0; render(); });
+
+loadProgress();
+render();
+
+if("speechSynthesis" in window){
+  window.speechSynthesis.getVoices();
+}
+})();
+</script>
+</body>
+</html>
