@@ -118,7 +118,7 @@ button.marked{outline:3px solid #2563eb;outline-offset:1px;font-weight:700}
 </div>
 
 <p class="small">Progress saves automatically in Safari on this iPhone.</p>
-<p class="small">Audio build: iPhone Voice v6</p>
+<p class="small">Audio build: iPhone Voice v7</p>
 </main>
 
 <script>
@@ -264,9 +264,9 @@ function speak(){
   var rate = 1.0;
 
   // Intentionally wide differences for iPhone testing.
-  if(mode === "slow") rate = 0.40;
+  if(mode === "slow") rate = 0.30;
   if(mode === "normal") rate = 1.00;
-  if(mode === "fast") rate = 1.25;
+  if(mode === "fast") rate = 1.10;
 
   var u = new SpeechSynthesisUtterance(text);
   u.lang = "es-CO";
